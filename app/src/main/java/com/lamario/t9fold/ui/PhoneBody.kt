@@ -142,6 +142,16 @@ fun PhoneBody(state: LauncherState, mirrored: Boolean, modifier: Modifier = Modi
                                 Spacer(Modifier.height(12.dp))
                                 BrickFunctionKeys(state, mirrored, Modifier.fillMaxWidth().weight(0.44f))
                             }
+                            BodyLayout.CENTRO -> {
+                                CentroNav(state, mirrored, Modifier.fillMaxWidth().weight(0.22f))
+                                Spacer(Modifier.height(8.dp))
+                                Qwerty(state, mirrored, Modifier.fillMaxWidth().weight(0.78f))
+                            }
+                            BodyLayout.PRE -> {
+                                PreGestureArea(state, mirrored, Modifier.fillMaxWidth().weight(0.14f))
+                                SliderSeam()
+                                Qwerty(state, mirrored, Modifier.fillMaxWidth().weight(0.86f))
+                            }
                         }
                     }
                 }
@@ -204,6 +214,9 @@ private fun TopDetails(layout: BodyLayout) {
         ) {
             Slot(40.dp, 4.dp, skin.Bezel)
         }
+        // A wide earpiece slot on the Centro, a small one on the Pre.
+        BodyLayout.CENTRO -> Slot(44.dp, 5.dp, skin.Bezel)
+        BodyLayout.PRE -> Slot(30.dp, 4.dp, skin.ChromeDark)
         // Antenna, speaker cup, and the BATT / ROAM lights.
         BodyLayout.BRICK -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(
@@ -243,7 +256,7 @@ private fun BottomDetails(layout: BodyLayout) {
         }
         // Microphone slot.
         BodyLayout.BRICK -> Box(Modifier.padding(top = 8.dp)) { Slot(36.dp, 5.dp, Color.Black) }
-        BodyLayout.NOKIA_3310 -> Unit
+        BodyLayout.NOKIA_3310, BodyLayout.CENTRO, BodyLayout.PRE -> Unit
     }
 }
 
@@ -573,7 +586,213 @@ private fun BrickFunctionKeys(state: LauncherState, mirrored: Boolean, modifier:
     }
 }
 
+/** The Centro's row under the screen: phone, home (all apps), the 5-way pad, mail (recents), end. */
+@Composable
+private fun CentroNav(state: LauncherState, mirrored: Boolean, modifier: Modifier) {
+    val skin = Retro
+    val shape = RoundedCornerShape(40)
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        val side = @Composable { key: PhoneKey, glyph: @Composable () -> Unit ->
+            RetroKey(state, key, skin.NavLight, skin.NavDark, shape, Modifier.weight(1f).fillMaxHeight(0.6f)) { glyph() }
+        }
+        val leftKeys = @Composable {
+            side(PhoneKey.CALL) { Handset(hungUp = false, color = skin.CallGlyph, modifier = Modifier.size(20.dp)) }
+            side(PhoneKey.APPS) { HouseGlyph(skin.KeyText) }
+        }
+        val rightKeys = @Composable {
+            side(PhoneKey.RECENTS) { EnvelopeGlyph(skin.KeyText) }
+            side(PhoneKey.END) { Handset(hungUp = true, color = skin.EndGlyph, modifier = Modifier.size(20.dp)) }
+        }
+        if (mirrored) rightKeys() else leftKeys()
+        NavPad(state, CircleShape, Modifier.weight(1.3f).aspectRatio(1f, matchHeightConstraintsFirst = true))
+        if (mirrored) leftKeys() else rightKeys()
+    }
+}
+
+/**
+ * The Pre's gesture strip under the screen: a light bar across, the round centre button in the
+ * middle, and touch zones either side for the screen's left and right labels.
+ */
+@Composable
+private fun PreGestureArea(state: LauncherState, mirrored: Boolean, modifier: Modifier) {
+    val skin = Retro
+    Box(modifier) {
+        Canvas(Modifier.matchParentSize()) {
+            val glow = Brush.horizontalGradient(
+                listOf(Color.Transparent, Color.White.copy(alpha = 0.55f), Color.Transparent),
+                startX = size.width * 0.15f,
+                endX = size.width * 0.85f,
+            )
+            drawRect(glow, Offset(0f, size.height / 2 - 1.dp.toPx()), Size(size.width, 2.dp.toPx()))
+        }
+        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+            val leftKey = if (mirrored) PhoneKey.SOFT_RIGHT else PhoneKey.SOFT_LEFT
+            val rightKey = if (mirrored) PhoneKey.SOFT_LEFT else PhoneKey.SOFT_RIGHT
+            KeyArea(state, leftKey, Modifier.weight(1f).fillMaxHeight(), onLongClick = longClickFor(state, leftKey)) {}
+            RetroKey(
+                state, PhoneKey.NAVI, skin.Accent, skin.AccentDark, CircleShape,
+                Modifier.fillMaxHeight(0.62f).aspectRatio(1f),
+                onLongClick = { state.onLongKey(PhoneKey.NAVI) },
+            ) {
+                Box(Modifier.fillMaxSize(0.55f).border(1.5.dp, skin.Chrome.copy(alpha = 0.5f), CircleShape))
+            }
+            KeyArea(state, rightKey, Modifier.weight(1f).fillMaxHeight(), onLongClick = longClickFor(state, rightKey)) {}
+        }
+    }
+}
+
+private fun longClickFor(state: LauncherState, key: PhoneKey): (() -> Unit)? =
+    if (key == PhoneKey.SOFT_RIGHT) ({ state.onLongKey(key) }) else null
+
+/** Where the Pre's keyboard slides out from under the screen half. */
+@Composable
+private fun SliderSeam() {
+    val skin = Retro
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
+            .height(8.dp)
+            .background(Brush.verticalGradient(listOf(Color.Black, skin.Chrome.copy(alpha = 0.35f), Color.Black))),
+    )
+}
+
+// ---- QWERTY keyboard (Palm styles) ---------------------------------------------------------------
+
+private sealed interface QAction {
+    data class Letter(val c: Char) : QAction
+    data class Key(val key: PhoneKey) : QAction
+    data class Symbol(val c: Char) : QAction
+    data object Alt : QAction
+    data object Shift : QAction
+}
+
+private class QKey(val label: String, val action: QAction, val weight: Float = 1f)
+
+private fun letterKeys(letters: String) = letters.map { QKey(it.uppercase(), QAction.Letter(it)) }
+
+/**
+ * Letters search by the letters themselves. Backspace clears or goes back (hold for the idle
+ * screen), enter opens, sym is the left soft key, 0 is all apps, and alt then a letter types the
+ * orange number printed on it (1, *, # for favourites; 2-9 for T9).
+ */
+private val QWERTY_ROWS = listOf(
+    letterKeys("qwertyuiop"),
+    letterKeys("asdfghjkl") + QKey("⌫", QAction.Key(PhoneKey.SOFT_RIGHT)),
+    listOf(QKey("alt", QAction.Alt)) + letterKeys("zxcvbnm") + QKey("↵", QAction.Key(PhoneKey.CALL), 2f),
+    listOf(
+        QKey("⇧", QAction.Shift),
+        QKey("sym", QAction.Key(PhoneKey.SOFT_LEFT), 1.4f),
+        QKey("", QAction.Symbol(' '), 5.6f),
+        QKey("0", QAction.Key(PhoneKey.K0)),
+        QKey(".", QAction.Symbol('.')),
+    ),
+)
+
+@Composable
+private fun Qwerty(state: LauncherState, mirrored: Boolean, modifier: Modifier) {
+    val gap = Retro.keyGap
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(gap * 1.2f)) {
+        for (row in QWERTY_ROWS) {
+            Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(gap)) {
+                for (k in if (mirrored) row.reversed() else row) {
+                    QwertyKey(state, k, Modifier.weight(k.weight).fillMaxHeight())
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun QwertyKey(state: LauncherState, k: QKey, modifier: Modifier) {
+    val skin = Retro
+    val shape = RoundedCornerShape(percent = skin.keyCornerPercent)
+    when (val action = k.action) {
+        // Keys that do launcher things behave exactly like the phone keys they stand for.
+        is QAction.Key -> RetroKey(
+            state, action.key, skin.KeyLight, skin.KeyDark, shape, modifier,
+            onLongClick = longClickFor(state, action.key),
+        ) { QwertyLabel(k.label, null) }
+        else -> {
+            val pending = remember { PendingPress() }
+            var pressed by remember { mutableStateOf(false) }
+            val armed = action == QAction.Alt && state.altArmed
+            PlasticFace(
+                light = if (armed) skin.KeySubText else skin.KeyLight,
+                dark = if (armed) lerp(skin.KeySubText, Color.Black, 0.4f) else skin.KeyDark,
+                shape = shape,
+                pressed = pressed,
+                modifier = modifier.keyInput(
+                    onPress = {
+                        state.feedback(PhoneKey.UP)
+                        pending.snapshot = null
+                        if (action is QAction.Letter && state.lettersTypeOnPress) {
+                            pending.snapshot = state.snapshot()
+                            state.onLetter(action.c)
+                        }
+                    },
+                    onClick = {
+                        if (pending.snapshot == null) {
+                            when (action) {
+                                is QAction.Letter -> state.onLetter(action.c)
+                                is QAction.Symbol -> state.onSymbol(action.c)
+                                QAction.Alt -> state.toggleAlt()
+                                QAction.Shift, is QAction.Key -> Unit
+                            }
+                        }
+                    },
+                    onLongClick = null,
+                    onCancel = { pending.snapshot?.let(state::restore) },
+                ) { pressed = it },
+            ) {
+                val alt = (action as? QAction.Letter)?.let { LauncherState.ALT_KEYS[it.c] }
+                QwertyLabel(k.label, alt, labelColor = if (action == QAction.Alt && !armed) skin.KeySubText else null)
+            }
+        }
+    }
+}
+
+@Composable
+private fun BoxScope.QwertyLabel(label: String, alt: Char?, labelColor: Color? = null) {
+    val skin = Retro
+    KeyText(
+        label,
+        size = if (label.length > 1) 11.dp else 15.dp,
+        color = labelColor ?: skin.KeyText,
+        modifier = Modifier.align(Alignment.Center),
+        bold = label.length == 1,
+    )
+    if (alt != null) {
+        KeyText(
+            alt.toString(),
+            size = 9.dp,
+            color = skin.KeySubText,
+            modifier = Modifier.align(Alignment.TopEnd).padding(top = 2.dp, end = 4.dp),
+            bold = false,
+        )
+    }
+}
+
 // ---- Glyphs ------------------------------------------------------------------------------------
+
+@Composable
+private fun HouseGlyph(color: Color) {
+    Canvas(Modifier.size(20.dp, 18.dp)) {
+        val w = 1.8.dp.toPx()
+        val roof = Path().apply {
+            moveTo(w, size.height * 0.48f)
+            lineTo(size.width / 2, w)
+            lineTo(size.width - w, size.height * 0.48f)
+        }
+        drawPath(roof, color, style = Stroke(w, cap = StrokeCap.Round))
+        drawRect(
+            color,
+            Offset(size.width * 0.22f, size.height * 0.45f),
+            Size(size.width * 0.56f, size.height * 0.5f),
+            style = Stroke(w),
+        )
+    }
+}
 
 @Composable
 private fun Arrow(up: Boolean) {
@@ -775,11 +994,17 @@ private fun PlasticFace(
 
 /** An invisible press area inside a larger control (the halves of a navigation pad). */
 @Composable
-private fun KeyArea(state: LauncherState, key: PhoneKey, modifier: Modifier, content: @Composable BoxScope.() -> Unit) {
+private fun KeyArea(
+    state: LauncherState,
+    key: PhoneKey,
+    modifier: Modifier,
+    onLongClick: (() -> Unit)? = null,
+    content: @Composable BoxScope.() -> Unit,
+) {
     var pressed by remember { mutableStateOf(false) }
     Box(
         modifier
-            .phoneKeyInput(state, key, null) { pressed = it }
+            .phoneKeyInput(state, key, onLongClick) { pressed = it }
             .background(if (pressed) Color.Black.copy(alpha = 0.12f) else Color.Transparent),
         content = content,
     )
@@ -798,16 +1023,30 @@ private fun Modifier.phoneKeyInput(
         PhoneKey.DOWN -> 1
         else -> 0
     }
+    val pending = remember { PendingPress() }
     return keyInput(
         onPress = {
             state.feedback(key)
-            if (step != 0) state.onKey(key)
+            pending.snapshot = null
+            if (step != 0) {
+                state.onKey(key)
+            } else if (state.typesOnPress(key)) {
+                // Type now, so a quick or slightly sliding press isn't lost; undone if it becomes a swipe.
+                pending.snapshot = state.snapshot()
+                state.onKey(key)
+            }
         },
-        onClick = { if (step == 0) state.onKey(key) },
-        onLongClick = onLongClick,
+        onClick = { if (step == 0 && pending.snapshot == null) state.onKey(key) },
+        onLongClick = onLongClick?.let { longClick -> { if (pending.snapshot == null) longClick() } },
         onRepeat = if (step != 0) ({ state.scrollRepeat(step) }) else null,
+        onCancel = { pending.snapshot?.let(state::restore) },
         onPressedChange = onPressedChange,
     )
+}
+
+/** The state from just before a key typed on touch-down, kept until the touch ends. */
+private class PendingPress {
+    var snapshot: LauncherState.Snapshot? = null
 }
 
 /**
@@ -820,9 +1059,12 @@ private fun Modifier.keyInput(
     onClick: () -> Unit,
     onLongClick: (() -> Unit)?,
     onRepeat: (() -> Unit)? = null,
+    /** The touch ended without a press: it became a swipe, or was taken by the system. */
+    onCancel: () -> Unit = {},
     onPressedChange: (Boolean) -> Unit,
 ): Modifier {
     val scope = rememberCoroutineScope()
+    val cancel by rememberUpdatedState(onCancel)
     val press by rememberUpdatedState(onPress)
     val click by rememberUpdatedState(onClick)
     val longClick by rememberUpdatedState(onLongClick)
@@ -845,8 +1087,9 @@ private fun Modifier.keyInput(
                         }
                     }
                 }
-                tryAwaitRelease()
+                val released = tryAwaitRelease()
                 repeating?.cancel()
+                if (!released) cancel()
                 pressedChange(false)
             },
             onLongPress = { if (repeat == null) longClick?.invoke() ?: click() },

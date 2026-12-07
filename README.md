@@ -20,6 +20,8 @@ A personal home-screen launcher for the Galaxy Z Fold 5 that looks and works lik
 
 Long-press any app in a list for its options. Swipe down anywhere to open notifications.
 
+Typing keys (2–9, 0, and letters on the QWERTY styles) act the moment you touch them, like real keys, so a quick or slightly sliding press isn't lost. If the touch turns into a page swipe or a pull-down, that key press is taken back.
+
 ## Folders
 
 Folders are lists on the LCD, like the folders on the old phones.
@@ -37,6 +39,10 @@ Folders are lists on the LCD, like the folders on the old phones.
 - **Razr silver / Razr pink**: metal flip with a slotted earpiece, black glass around a colour screen (blue or pink title bar), and a wide hinge. The flat keys are etched into a metal plate. Under the screen: two soft keys with a menu key between them, a web key (all apps) over the green send key, the round pad (top and bottom scroll, centre selects), and a message key (recent apps) over the red end key. A speaker grille sits in the chin.
 - **Samsung flip**: silver clamshell with an oval earpiece, a framed colour screen with a blue title bar, and a barrel hinge with round bumpers. Under the screen: soft keys marked with three dots, a square pad with a blue *i* centre key, then send, C, and end keys. The pill keys have blue printing and sit in curved rows.
 - **Motorola brick**: cream body with a dark face, antenna, speaker cup, BATT/ROAM lights, a red LED readout, and square keys. The function keys are Clr (clear/back; hold for the idle screen), Menu, Snd (red; opens), Vol (volume), ▲ and ▼ (scroll; hold to keep going), Fcn (options), Rcl (recent apps), and Notif (notifications).
+- **Palm Centro**: glossy black candybar with a square white screen and a navy title tab. Under the screen: phone (open), home (all apps), the round 5-way pad (top and bottom scroll, centre selects), mail (recent apps), and end. Below that is a bubble-key QWERTY keyboard.
+- **Palm Pre**: glossy black slider with a large dark screen. Under the screen is a gesture strip with a light bar and a round centre button: the centre opens or selects, and tapping either side does what the screen's left or right label says. The slide-out QWERTY keyboard sits below.
+
+On the QWERTY keyboards (Centro and Pre), letters search by the letters themselves: start of the name in multi-tap mode, start of any word in T9-words mode. ⌫ clears or goes back (hold it for the idle screen), ↵ opens, *sym* is the left soft key (Menu or Options), and **0** opens all apps. Press **alt**, then a letter, to type the orange number printed on it: E R T = 1 2 3, D F G = 4 5 6, X C V = 7 8 9, W = \*, S = #. That's how you reach the 1, \* and # favourites, or T9 digits. On these keyboards, scroll lists by touch.
 
 ## Settings (Menu)
 

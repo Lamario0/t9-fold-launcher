@@ -34,23 +34,44 @@ object T9 {
 
     /** Maps letters to their key digit; digits stay themselves, anything else maps to '1'. */
     fun digitsOf(text: String): String = buildString {
-        for (c in text) append(LETTER_TO_DIGIT[c] ?: if (c in '0'..'9') c else '1')
+        for (c in text) append(digitOf(c))
     }
+
+    fun digitOf(c: Char): Char = LETTER_TO_DIGIT[c] ?: if (c in '0'..'9') c else '1'
 }
 
-/** One key position in the query: which key, and how many times it was tapped. */
-data class KeySlot(val key: Char, val taps: Int = 1) {
+/**
+ * One position in the query: which key, and how many times it was tapped. A [literal] is a letter
+ * typed on a QWERTY keyboard, which matches only itself.
+ */
+data class KeySlot(val key: Char, val taps: Int = 1, val literal: Char? = null) {
     val letters: String get() = T9.KEY_LETTERS[key].orEmpty()
 
     /** Index into [letters]; `letters.length` means "any letter on this key". */
     private val choice: Int get() = if (letters.isEmpty()) 0 else (taps - 1) % (letters.length + 1)
 
-    val isWildcard: Boolean get() = letters.isEmpty() || choice == letters.length
+    val isWildcard: Boolean get() = literal == null && (letters.isEmpty() || choice == letters.length)
 
-    fun matches(c: Char): Boolean = if (isWildcard) c in letters else c == letters[choice]
+    /** Multi-tap matching: the letter the taps landed on (or any letter on the key, for the wildcard). */
+    fun matches(c: Char): Boolean = when {
+        literal != null -> c == literal
+        isWildcard -> c in letters
+        else -> c == letters[choice]
+    }
+
+    /** T9-words matching: any letter on the key, or exactly the typed letter. */
+    fun matchesKey(c: Char): Boolean = if (literal != null) c == literal else T9.digitOf(c) == key
 
     /** What the LCD shows for this slot: "K", or "JKL" for the wildcard. */
-    val label: String get() = if (isWildcard) letters.uppercase() else letters[choice].uppercase()
+    val label: String get() = when {
+        literal != null -> literal.uppercase()
+        isWildcard -> letters.uppercase()
+        else -> letters[choice].uppercase()
+    }
+
+    companion object {
+        fun typed(letter: Char) = KeySlot(T9.digitOf(letter.lowercaseChar()), literal = letter.lowercaseChar())
+    }
 }
 
 data class SearchInput(
@@ -72,6 +93,9 @@ data class SearchInput(
         }
     }
 
+    /** A letter from a QWERTY keyboard: no cycling, it's simply the next letter. */
+    fun type(letter: Char): SearchInput = copy(slots = slots + KeySlot.typed(letter), composing = false)
+
     fun commit(): SearchInput = copy(composing = false)
 
     fun backspace(): SearchInput = copy(slots = slots.dropLast(1), composing = false)
@@ -82,10 +106,8 @@ data class SearchInput(
 }
 
 class SearchIndex<T>(items: List<T>, label: (T) -> String) {
-    private class Entry<T>(val item: T, val sortKey: String, words: List<String>) {
+    private class Entry<T>(val item: T, val sortKey: String, val words: List<String>) {
         val compact = words.joinToString("")
-        val compactDigits = T9.digitsOf(compact)
-        val wordDigits = words.map { T9.digitsOf(it) }
     }
 
     private val entries = items.map { item ->
@@ -95,7 +117,7 @@ class SearchIndex<T>(items: List<T>, label: (T) -> String) {
 
     fun search(input: SearchInput, mode: SearchMode): List<T> = when (mode) {
         SearchMode.MULTI_TAP -> multiTap(input.slots)
-        SearchMode.T9_WORDS -> t9Words(input.digits)
+        SearchMode.T9_WORDS -> t9Words(input.slots)
     }
 
     /** Names whose first letters match the tapped letters, in the order the items were given. */
@@ -107,12 +129,15 @@ class SearchIndex<T>(items: List<T>, label: (T) -> String) {
     }
 
     /** Names where the whole name, or any word in it, starts with the key sequence. */
-    fun t9Words(digits: String): List<T> {
-        if (digits.isEmpty()) return emptyList()
+    fun t9Words(digits: String): List<T> = t9Words(digits.map { KeySlot(it) })
+
+    fun t9Words(slots: List<KeySlot>): List<T> {
+        if (slots.isEmpty()) return emptyList()
+        fun startsWith(text: String) = text.length >= slots.size && slots.indices.all { slots[it].matchesKey(text[it]) }
         return entries.mapNotNull { e ->
             val rank = when {
-                e.compactDigits.startsWith(digits) -> 0
-                e.wordDigits.any { it.startsWith(digits) } -> 1
+                startsWith(e.compact) -> 0
+                e.words.any(::startsWith) -> 1
                 else -> return@mapNotNull null
             }
             rank to e
@@ -141,6 +166,10 @@ data class MultiTapText(
         if (text.length >= MAX_LENGTH) return this
         return copy(text = text + cased(text, chars[0]), lastKey = key, lastPressAt = now, composing = true)
     }
+
+    /** A character from a QWERTY keyboard, added as-is (still capitalised at the start of a word). */
+    fun type(c: Char): MultiTapText =
+        if (text.length >= MAX_LENGTH) this else copy(text = text + cased(text, c.lowercaseChar()), composing = false)
 
     fun commit(): MultiTapText = copy(composing = false)
 

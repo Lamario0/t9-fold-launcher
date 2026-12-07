@@ -42,8 +42,10 @@ private suspend fun PointerInputScope.detectInterceptedDrag(
     canClaim: (delta: Float) -> Boolean,
     onDrag: (delta: Float) -> Unit,
     onEnd: (velocity: Float) -> Unit,
+    /** How far a finger must slide before the drag takes over; at least the system touch slop. */
+    claimDistance: Float = 0f,
 ) {
-    val slop = viewConfiguration.touchSlop
+    val slop = maxOf(viewConfiguration.touchSlop, claimDistance)
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
         val tracker = VelocityTracker()
@@ -84,14 +86,22 @@ private suspend fun PointerInputScope.detectInterceptedDrag(
     }
 }
 
+/**
+ * Page swipes and pull-downs start over the keys, so they wait for a clear slide before taking the
+ * touch; a finger that drifts a little while pressing a key still counts as a key press.
+ */
+private val KEY_SAFE_CLAIM = 24.dp
+
 /** Horizontal paging driven by us rather than the pager, so swipes over widgets work too. */
 @Composable
 fun Modifier.pagerSwipe(pager: PagerState): Modifier {
     val scope = rememberCoroutineScope()
     val flingThreshold = with(LocalDensity.current) { 400.dp.toPx() }
+    val claim = with(LocalDensity.current) { KEY_SAFE_CLAIM.toPx() }
     return pointerInput(pager) {
         detectInterceptedDrag(
             horizontal = true,
+            claimDistance = claim,
             canClaim = { true },
             onDrag = { dx -> pager.dispatchRawDelta(-dx) },
             onEnd = { v ->
@@ -112,10 +122,12 @@ fun Modifier.pagerSwipe(pager: PagerState): Modifier {
 fun Modifier.swipeDownToExpand(onExpand: () -> Unit): Modifier {
     val expand by rememberUpdatedState(onExpand)
     val threshold = with(LocalDensity.current) { 56.dp.toPx() }
+    val claim = with(LocalDensity.current) { KEY_SAFE_CLAIM.toPx() }
     return pointerInput(Unit) {
         var pulled = 0f
         detectInterceptedDrag(
             horizontal = false,
+            claimDistance = claim,
             canClaim = { dy ->
                 pulled = 0f
                 dy > 0

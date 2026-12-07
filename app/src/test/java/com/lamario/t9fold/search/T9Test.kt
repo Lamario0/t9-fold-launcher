@@ -76,6 +76,17 @@ class T9Test {
     }
 
     @Test
+    fun typedLettersMatchExactly() {
+        val typed = SearchInput().type('k').type('i')
+        assertEquals(listOf("K", "I"), typed.slots.map { it.label })
+        // Multi-tap mode: start of the name.
+        assertEquals(listOf("Kindle"), index.search(typed, SearchMode.MULTI_TAP))
+        // T9-words mode: start of any word, but only the typed letters ("ki", not "jg"/"lh").
+        assertEquals(listOf("Kindle"), index.search(typed, SearchMode.T9_WORDS))
+        assertEquals(listOf("Google Maps"), index.search(SearchInput().type('m').type('a'), SearchMode.T9_WORDS))
+    }
+
+    @Test
     fun backspaceStopsComposing() {
         val input = tap('5', '5').backspace()
         assertTrue(input.isEmpty)
@@ -106,6 +117,11 @@ class MultiTapTextTest {
     fun cyclesOnToTheDigitAndWrapsAround() {
         assertEquals("2", type("2222").text)
         assertEquals("A", type("22222").text)
+    }
+
+    @Test
+    fun typedCharactersAreAddedAsIs() {
+        assertEquals("Hi G", MultiTapText().type('h').type('I').type(' ').type('g').text)
     }
 
     @Test

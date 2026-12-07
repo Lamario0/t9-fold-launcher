@@ -133,6 +133,10 @@ class LauncherState(
     var nameEntry by mutableStateOf(MultiTapText())
         private set
 
+    /** QWERTY styles: the alt key is armed, so the next letter key types its printed number. */
+    var altArmed by mutableStateOf(false)
+        private set
+
     /** App shortcuts, loaded when a desk key is being set up. */
     private var shortcuts by mutableStateOf<List<ShortcutEntry>>(emptyList())
     var editingWidgetPage by mutableStateOf<Int?>(null)
@@ -338,6 +342,72 @@ class LauncherState(
             item?.folderId != null -> push(Screen.FolderActions(item.folderId))
             else -> item?.onSelect?.invoke()
         }
+    }
+
+    // ---- Press buffer ----------------------------------------------------------------------
+
+    /** What a typing key changes, so a press can be taken back if the touch turns into a swipe. */
+    class Snapshot internal constructor(
+        internal val input: SearchInput,
+        internal val stack: List<Screen>,
+        internal val selection: Int,
+        internal val nameEntry: MultiTapText,
+        internal val altArmed: Boolean,
+    )
+
+    fun snapshot() = Snapshot(input, stack, selection, nameEntry, altArmed)
+
+    fun restore(s: Snapshot) {
+        input = s.input
+        stack = s.stack
+        selection = s.selection
+        nameEntry = s.nameEntry
+        altArmed = s.altArmed
+    }
+
+    /**
+     * Keys that only type act the moment they're touched, like real keys, and are taken back if
+     * the touch becomes a swipe. Keys that open things, and menu choices, still wait for release.
+     */
+    fun typesOnPress(key: PhoneKey): Boolean = when {
+        screen.numbered -> false
+        screen is Screen.NameFolder -> key.char != null
+        else -> key.char in '2'..'9' || key == PhoneKey.K0
+    }
+
+    /** QWERTY letters type straight away too, except in numbered menus where they do nothing. */
+    val lettersTypeOnPress: Boolean get() = !screen.numbered
+
+    // ---- QWERTY keyboards ---------------------------------------------------------------------
+
+    fun onLetter(letter: Char) {
+        if (altArmed) {
+            altArmed = false
+            ALT_KEYS[letter.lowercaseChar()]?.let { onKey(PhoneKey.of(it)) }
+            return
+        }
+        when {
+            screen is Screen.NameFolder -> nameEntry = nameEntry.type(letter)
+            screen.numbered -> Unit
+            else -> {
+                if (screen != Screen.Search) {
+                    input = SearchInput()
+                    stack = listOf(Screen.Idle, Screen.Search)
+                }
+                input = input.type(letter)
+                selection = 0
+            }
+        }
+    }
+
+    /** Space and punctuation only matter when naming a folder; names are searched without them. */
+    fun onSymbol(c: Char) {
+        altArmed = false
+        if (screen is Screen.NameFolder) nameEntry = nameEntry.type(c)
+    }
+
+    fun toggleAlt() {
+        altArmed = !altArmed
     }
 
     /** Held up/down: keep moving, but stop at the ends instead of wrapping around. */
@@ -704,5 +774,15 @@ class LauncherState(
         }
         is Screen.Folder -> "Empty folder"
         else -> "Empty"
+    }
+
+    companion object {
+        /** Letter keys that type a number with alt, as printed on the Palm keyboards. */
+        val ALT_KEYS: Map<Char, Char> = mapOf(
+            'e' to '1', 'r' to '2', 't' to '3',
+            'd' to '4', 'f' to '5', 'g' to '6',
+            'x' to '7', 'c' to '8', 'v' to '9',
+            'w' to '*', 's' to '#',
+        )
     }
 }

@@ -123,7 +123,7 @@ private fun queryText(state: LauncherState): AnnotatedString {
     }
     return buildAnnotatedString {
         if (state.prefs.searchMode == SearchMode.T9_WORDS) {
-            append(input.digits)
+            append(input.slots.joinToString("") { it.literal?.uppercase() ?: it.key.toString() })
         } else {
             input.slots.forEachIndexed { i, slot ->
                 val text = if (slot.isWildcard) "[${slot.label}]" else slot.label

@@ -24,6 +24,12 @@ enum class BodyLayout {
 
     /** 1980s brick: antenna, speaker cup, red LED readout, square keys and Rcl/Sto/Fcn function keys. */
     BRICK,
+
+    /** Palm candybar smartphone: square colour screen, phone/home/5-way/mail/end row, bubble QWERTY. */
+    CENTRO,
+
+    /** Palm slider: big dark screen, gesture strip with a centre button and light bar, slide-out QWERTY. */
+    PRE,
 }
 
 enum class KeyLetters { BESIDE, SUPERSCRIPT, BELOW }
@@ -219,12 +225,53 @@ private val Brick = PhoneSkin(
     lcdWeight = 0.3f,
 )
 
+/** Glossy black Palm candybar: white Palm OS screen with a navy title tab, dark bubble keys. */
+private val PalmCentro = PhoneSkin(
+    layout = BodyLayout.CENTRO,
+    Lcd = Color(0xFFFFFFFF), LcdShade = Color(0xFFE6EBF1), Ink = Color(0xFF111418), lcdGrid = false,
+    Highlight = Color(0xFF2B579E), HighlightInk = Color.White,
+    HeaderBar = Color(0xFF1E3A6D), HeaderInk = Color.White,
+    SoftBar = Color(0xFFD5D9DF), SoftInk = Color(0xFF111418),
+    Bezel = Color(0xFF000000), BezelEdge = Color(0xFF4A4E55), bezelWidth = 10.dp,
+    BodyLight = Color(0xFF34373C), BodyDark = Color(0xFF0C0D0F),
+    Chrome = Color(0xFFCDD1D6), ChromeDark = Color(0xFF6C717A),
+    KeyLight = Color(0xFF41444B), KeyDark = Color(0xFF16171A),
+    KeyText = Color(0xFFF2F3F5), KeySubText = Color(0xFFF2922C),
+    NavLight = Color(0xFF4A4E55), NavDark = Color(0xFF1C1E22),
+    Accent = Color(0xFFC3C8CF), AccentDark = Color(0xFF636871),
+    CallGlyph = Color(0xFF4CC864), EndGlyph = Color(0xFFE8473C),
+    keyCornerPercent = 45,
+    keyGap = 5.dp,
+    lcdWeight = 0.44f,
+)
+
+/** Glossy black Palm slider: dark webOS screen, gesture strip, small dark keys with orange alt numbers. */
+private val PalmPre = PhoneSkin(
+    layout = BodyLayout.PRE,
+    Lcd = Color(0xFF232427), LcdShade = Color(0xFF111214), Ink = Color(0xFFE9EBEE), lcdGrid = false,
+    Highlight = Color(0xFF5A7DB0), HighlightInk = Color.White,
+    HeaderBar = Color(0xFF45484E), HeaderInk = Color.White,
+    Bezel = Color(0xFF000000), BezelEdge = Color(0xFF1E1F22), bezelWidth = 12.dp,
+    BodyLight = Color(0xFF2E2F33), BodyDark = Color(0xFF050506),
+    Chrome = Color(0xFFA3A6AC), ChromeDark = Color(0xFF4C4F55),
+    KeyLight = Color(0xFF2E2F33), KeyDark = Color(0xFF121214),
+    KeyText = Color(0xFFF5F5F6), KeySubText = Color(0xFFF7941D),
+    NavLight = Color(0xFF2E2F33), NavDark = Color(0xFF121214),
+    Accent = Color(0xFF3B3D42), AccentDark = Color(0xFF151619),
+    CallGlyph = Color(0xFF4CC864), EndGlyph = Color(0xFFE8473C),
+    keyCornerPercent = 30,
+    keyGap = 4.dp,
+    lcdWeight = 0.5f,
+)
+
 enum class PhoneStyle(val label: String, val skin: PhoneSkin) {
     NOKIA_3310("Nokia 3310", Nokia3310),
     RAZR_SILVER("Razr silver", RazrSilver),
     RAZR_PINK("Razr pink", RazrPink),
     CLAMSHELL("Samsung flip", SamsungFlip),
     BRICK("Motorola brick", Brick),
+    CENTRO("Palm Centro", PalmCentro),
+    PRE("Palm Pre", PalmPre),
 }
 
 val LocalSkin = staticCompositionLocalOf { PhoneStyle.NOKIA_3310.skin }

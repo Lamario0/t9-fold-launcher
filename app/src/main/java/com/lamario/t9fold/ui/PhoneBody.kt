@@ -152,6 +152,7 @@ fun PhoneBody(state: LauncherState, mirrored: Boolean, modifier: Modifier = Modi
                                 SliderSeam()
                                 TreoKeyboard(state, mirrored, Modifier.fillMaxWidth().weight(0.87f))
                             }
+                            BodyLayout.SIDEKICK -> Keypad(state, mirrored, Modifier.fillMaxWidth().weight(1f))
                         }
                     }
                 }
@@ -217,6 +218,8 @@ private fun TopDetails(layout: BodyLayout) {
         // A wide earpiece slot on the Centro, a small one on the Pre.
         BodyLayout.CENTRO -> Slot(44.dp, 5.dp, skin.Bezel)
         BodyLayout.PRE -> Slot(30.dp, 4.dp, skin.ChromeDark)
+        // The Sidekick draws its own body (SidekickClosed / SidekickOpen).
+        BodyLayout.SIDEKICK -> Unit
         // Antenna, speaker cup, and the BATT / ROAM lights.
         BodyLayout.BRICK -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(
@@ -256,7 +259,7 @@ private fun BottomDetails(layout: BodyLayout) {
         }
         // Microphone slot.
         BodyLayout.BRICK -> Box(Modifier.padding(top = 8.dp)) { Slot(36.dp, 5.dp, Color.Black) }
-        BodyLayout.NOKIA_3310, BodyLayout.CENTRO, BodyLayout.PRE -> Unit
+        BodyLayout.NOKIA_3310, BodyLayout.CENTRO, BodyLayout.PRE, BodyLayout.SIDEKICK -> Unit
     }
 }
 

@@ -165,7 +165,7 @@ private fun ScrollButton(state: LauncherState, key: PhoneKey) {
  * slide up or down on it to move the highlight a row per step.
  */
 @Composable
-private fun Trackball(state: LauncherState, modifier: Modifier) {
+internal fun Trackball(state: LauncherState, modifier: Modifier) {
     val skin = Retro
     val scope = rememberCoroutineScope()
     var pressed by remember { mutableStateOf(false) }

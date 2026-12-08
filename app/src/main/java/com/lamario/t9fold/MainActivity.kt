@@ -1,6 +1,7 @@
 package com.lamario.t9fold
 
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -9,6 +10,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -19,6 +21,7 @@ import com.lamario.t9fold.system.KeyFeedback
 import com.lamario.t9fold.system.QuickActions
 import com.lamario.t9fold.system.SystemActions
 import com.lamario.t9fold.system.Updater
+import com.lamario.t9fold.ui.BodyLayout
 import com.lamario.t9fold.ui.LauncherRoot
 import com.lamario.t9fold.widgets.WidgetHostController
 import com.lamario.t9fold.widgets.WidgetStore
@@ -53,6 +56,17 @@ class MainActivity : ComponentActivity(), LauncherActions {
         setContent {
             val retroStatusBar = prefs.retroStatusBar
             LaunchedEffect(retroStatusBar) { showSystemStatusBar(!retroStatusBar) }
+            // Every style stays upright, except the Sidekick: it turns with the phone when closed
+            // (portrait or on its side) and is landscape only when open.
+            val sidekick = prefs.phoneStyle.skin.layout == BodyLayout.SIDEKICK
+            val innerScreen = LocalConfiguration.current.smallestScreenWidthDp >= 600
+            LaunchedEffect(sidekick, innerScreen) {
+                requestedOrientation = when {
+                    !sidekick -> ActivityInfo.SCREEN_ORIENTATION_NOSENSOR
+                    innerScreen -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                    else -> ActivityInfo.SCREEN_ORIENTATION_SENSOR
+                }
+            }
             val lightBody = prefs.phoneStyle.skin.lightBody
             LaunchedEffect(lightBody) {
                 WindowCompat.getInsetsController(window, window.decorView).apply {

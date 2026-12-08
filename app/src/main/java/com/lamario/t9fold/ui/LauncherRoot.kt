@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,6 +36,7 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -46,7 +48,7 @@ import com.lamario.t9fold.widgets.WidgetHostController
 import com.lamario.t9fold.widgets.WidgetStore
 
 /** Remembers which screen we were last drawn on, across activity re-creation, to spot an unfold. */
-private object FoldMemory {
+internal object FoldMemory {
     var lastWasMain: Boolean? = null
 }
 
@@ -58,16 +60,19 @@ fun LauncherRoot(state: LauncherState, store: WidgetStore, widgets: WidgetHostCo
         LocalSkin provides state.prefs.phoneStyle.skin,
     ) {
         BoxWithConstraints(Modifier.fillMaxSize().background(Retro.Body)) {
-            // The Fold 5 cover screen is ~340dp wide; the inner screen is well over 600dp.
-            val isMain = maxWidth >= 600.dp
+            // The Fold 5 cover screen is ~340dp across its short side; the inner screen is well over
+            // 600dp. The short side, so a cover screen turned to landscape still counts as the cover.
+            val isMain = LocalConfiguration.current.smallestScreenWidthDp >= 600
+            val landscape = maxWidth > maxHeight
+            val sidekick = Retro.layout == BodyLayout.SIDEKICK
             Box(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-                if (isMain) {
-                    InsideLayout(state, store, widgets)
-                } else {
-                    CoverLayout(state, store, widgets)
+                when {
+                    isMain && sidekick -> SidekickOpen(state)
+                    isMain -> InsideLayout(state, store, widgets)
+                    else -> CoverLayout(state, store, widgets)
                 }
             }
-            UnfoldAnimation(isMain, state)
+            if (sidekick) SidekickOpening(isMain, landscape, state) else UnfoldAnimation(isMain, state)
 
             state.widgetPickerPage?.let { page ->
                 WidgetPicker(
@@ -102,7 +107,20 @@ private fun CoverLayout(state: LauncherState, store: WidgetStore, widgets: Widge
             modifier = Modifier.fillMaxSize().pagerSwipe(pager),
         ) { page ->
             if (page == 0) {
-                PhoneBody(state, mirrored = false, topInset = cameraGap())
+                if (Retro.layout == BodyLayout.SIDEKICK) {
+                    BoxWithConstraints(Modifier.fillMaxSize()) {
+                        val landscape = maxWidth > maxHeight
+                        SidekickClosed(
+                            state,
+                            landscape,
+                            // On its side, keep the grips clear of the camera hole at the edge.
+                            modifier = if (landscape) Modifier.windowInsetsPadding(WindowInsets.displayCutout) else Modifier,
+                            topInset = if (landscape) 0.dp else cameraGap(),
+                        )
+                    }
+                } else {
+                    PhoneBody(state, mirrored = false, topInset = cameraGap())
+                }
             } else {
                 WidgetPage(page - 1, state, store, widgets)
             }

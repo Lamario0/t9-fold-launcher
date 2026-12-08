@@ -42,6 +42,12 @@ Folders are lists on the LCD, like the folders on the old phones.
 - **Palm Centro**: glossy black candybar with a square white screen and a navy title tab. Under the screen is the Treo's silver nav bar. It has a tall green call key and a tall red end key at the ends. Between them, soft keys (•••) sit over ⌂ (all apps) and ← (back), with an oval 5-way in the middle: top and bottom scroll, the centre selects.
 - **Palm Pre**: glossy black slider with a large dark screen. The screen ends in a dock: a green phone button, your three favourite keys (1, \*, #) shown as their app icons (hold one to change it), and a red hang-up button. Under the screen are ▲ and ▼ buttons either side of the centre button. Tap the centre button to open or select, hold it for options, or slide up or down on it to scroll like a trackball.
 
+- **Sidekick**: silver body with a glossy black swivel screen.
+  - **Closed (cover screen)** turns with the phone. In portrait, the chrome d-pad and jump button sit at the top, the screen in the middle, and the button strip with the white trackball at the bottom. On its side it's the closed Sidekick: d-pad on the left, trackball strip on the right. There's no keyboard while closed: jump opens all apps, the trackball and d-pad scroll and select, and touch works on the screen.
+  - **Open (inner screen)** is landscape only: the screen above, and the keyboard deck below with the d-pad grip, the keyboard and the button strip. When you unfold, the screen starts closed over the keyboard and swivels up into place (turn off *Unfold animation* to skip it). The speed keys and widget page aren't shown when open; the widget page is still a swipe away on the cover screen.
+  - **Controls:** ✕ goes back (hold for the idle screen), the red key ends, the green key opens, and ✓ is Menu or Options. On the d-pad, top and bottom scroll and the centre selects. Tap the trackball to select, hold it for options, or slide on it to scroll.
+  - **Keyboard:** the number row works like the T9 keys (2-9 search, 0 is all apps, 1 is a favourite). Letters search by themselves. DEL clears or goes back, SYM is Menu or Options, and ↵ opens. The blue keys carry the red keypad numbers, and the bottom-right blue keys are \*, 0 and #.
+
 Both Palms use the Treo keyboard. Number keys are lighter, the keys are short and round, and the bottom row is ⇧, 0, space and Alt.
 - Letters search by the letters themselves: start of the name in multi-tap mode, start of any word in T9-words mode.
 - ⌫ clears or goes back (hold it for the idle screen) and ↵ opens.

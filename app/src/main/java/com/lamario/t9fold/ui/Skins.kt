@@ -30,6 +30,9 @@ enum class BodyLayout {
 
     /** Palm slider: big dark screen, gesture strip with a centre button and light bar, slide-out QWERTY. */
     PRE,
+
+    /** Swivel-screen messenger: d-pad and trackball grips; landscape keyboard deck when unfolded. */
+    SIDEKICK,
 }
 
 enum class KeyLetters { BESIDE, SUPERSCRIPT, BELOW }
@@ -269,6 +272,25 @@ private val PalmPre = PhoneSkin(
     lcdWeight = 0.5f,
 )
 
+/** Silver Sidekick: glossy black swivel screen, pastel colour UI, white trackball, black keys. */
+private val Sidekick = PhoneSkin(
+    layout = BodyLayout.SIDEKICK,
+    Lcd = Color(0xFFEFF5FA), LcdShade = Color(0xFFCADCEB), Ink = Color(0xFF1C2737), lcdGrid = false,
+    Highlight = Color(0xFF3F6FB0), HighlightInk = Color.White,
+    HeaderBar = Color(0xFF6C8EB4), HeaderInk = Color.White,
+    SoftBar = Color(0xFFD7E2EC), SoftInk = Color(0xFF1C2737),
+    Bezel = Color(0xFF0A0B0D), BezelEdge = Color(0xFF2A2D33), bezelWidth = 5.dp,
+    BodyLight = Color(0xFFE8EAED), BodyDark = Color(0xFFADB2B9),
+    Chrome = Color(0xFFF2F3F5), ChromeDark = Color(0xFF6D737B),
+    KeyLight = Color(0xFF3C3F45), KeyDark = Color(0xFF121316),
+    KeyText = Color(0xFFF3F3F4), KeySubText = Color(0xFFC9CDD3),
+    NavLight = Color(0xFF2D3036), NavDark = Color(0xFF0D0E11),
+    Accent = Color(0xFFFAFAF7), AccentDark = Color(0xFFA6A9AD),
+    CallGlyph = Color(0xFF5BD36B), EndGlyph = Color(0xFFE36A7C),
+    keyCornerPercent = 42,
+    keyGap = 5.dp,
+)
+
 enum class PhoneStyle(val label: String, val skin: PhoneSkin) {
     NOKIA_3310("Nokia 3310", Nokia3310),
     RAZR_SILVER("Razr silver", RazrSilver),
@@ -277,6 +299,7 @@ enum class PhoneStyle(val label: String, val skin: PhoneSkin) {
     BRICK("Motorola brick", Brick),
     CENTRO("Palm Centro", PalmCentro),
     PRE("Palm Pre", PalmPre),
+    SIDEKICK("Sidekick", Sidekick),
 }
 
 val LocalSkin = staticCompositionLocalOf { PhoneStyle.NOKIA_3310.skin }

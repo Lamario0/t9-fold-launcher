@@ -33,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -413,6 +414,9 @@ private sealed interface SAction {
     data class Phone(val key: PhoneKey) : SAction
     data class Symbol(val c: Char) : SAction
     data object Rest : SAction
+
+    /** The @ key: switches the keyboard between QWERTY and T9. */
+    data object ModeSwitch : SAction
 }
 
 /** [red] is the keypad number printed on the blue keys; [sub] is small print under a label. */
@@ -443,7 +447,7 @@ private val SIDEKICK_ROWS = listOf(
     listOf(
         SKey("SHIFT", SAction.Rest, 1.1f),
         SKey("ALT", SAction.Rest, 1.1f),
-        SKey("@", SAction.Symbol('@')),
+        SKey("@", SAction.ModeSwitch),
         SKey("", SAction.Symbol(' '), 3.3f),
         SKey("*", SAction.Phone(PhoneKey.STAR), blue = true, sub = "."),
         SKey("0", SAction.Phone(PhoneKey.K0), blue = true, sub = "ALT"),
@@ -479,6 +483,20 @@ private fun SidekickKey(state: LauncherState, k: SKey, modifier: Modifier) {
     val shape = RoundedCornerShape(percent = skin.keyCornerPercent)
     val light = if (k.blue) SidekickBlue else skin.KeyLight
     val dark = if (k.blue) SidekickBlueDark else skin.KeyDark
+    val t9 = state.prefs.palmT9
+
+    // T9 mode: the blue keys with red numbers are the phone keypad.
+    if (t9 && k.red != null) {
+        val key = PhoneKey.of(k.red)
+        RetroKey(
+            state, key, light, dark, shape, modifier,
+            onLongClick = if (k.red == '1') ({ state.onLongKey(key) }) else null,
+        ) { KeypadKeyLabel(state, k.red) }
+        return
+    }
+    // The other letters rest in T9 mode.
+    val resting = t9 && k.action is SAction.Letter
+
     when (val action = k.action) {
         is SAction.Phone -> {
             val holds = action.key in listOf(PhoneKey.SOFT_RIGHT, PhoneKey.K1, PhoneKey.STAR, PhoneKey.HASH)
@@ -495,7 +513,7 @@ private fun SidekickKey(state: LauncherState, k: SKey, modifier: Modifier) {
                 dark = dark,
                 shape = shape,
                 pressed = pressed,
-                modifier = modifier.keyInput(
+                modifier = if (resting) modifier.alpha(0.35f) else modifier.keyInput(
                     onPress = {
                         state.feedback(PhoneKey.UP)
                         pending.snapshot = null
@@ -510,6 +528,7 @@ private fun SidekickKey(state: LauncherState, k: SKey, modifier: Modifier) {
                             when (action) {
                                 is SAction.Letter -> state.onLetter(action.c)
                                 is SAction.Symbol -> state.onSymbol(action.c)
+                                SAction.ModeSwitch -> state.toggleKeyboardMode()
                                 SAction.Rest, is SAction.Phone -> Unit
                             }
                         }
@@ -517,8 +536,31 @@ private fun SidekickKey(state: LauncherState, k: SKey, modifier: Modifier) {
                     onLongClick = null,
                     onCancel = { pending.snapshot?.let(state::restore) },
                 ) { pressed = it },
-            ) { SidekickLabel(k, skin.KeyText) }
+            ) {
+                if (action == SAction.ModeSwitch) {
+                    // The @ key shows the mode it switches to.
+                    Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+                        KeyText("@", size = 13.dp, color = skin.KeyText)
+                        KeyText(if (t9) "abc" else "T9", size = 7.dp, color = skin.KeyText, bold = false)
+                    }
+                } else {
+                    SidekickLabel(k, skin.KeyText)
+                }
+            }
         }
+    }
+}
+
+/** A blue keypad key in T9 mode: the red number big, with its letters (or favourite) underneath. */
+@Composable
+private fun BoxScope.KeypadKeyLabel(state: LauncherState, c: Char) {
+    val sub = when (c) {
+        in T9.KEY_LETTERS -> T9.KEY_LETTERS.getValue(c).uppercase()
+        else -> state.favoriteLabel(c)?.take(5)?.uppercase() ?: "FAV"
+    }
+    Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+        KeyText(c.toString(), size = 15.dp, color = KeypadRed)
+        KeyText(sub, size = 7.dp, color = Color.White, bold = false)
     }
 }
 
@@ -543,7 +585,7 @@ private fun BoxScope.SidekickLabel(k: SKey, ink: Color) {
             k.red.toString(),
             size = 9.dp,
             color = KeypadRed,
-            modifier = Modifier.align(Alignment.TopEnd).padding(top = 2.dp, end = 5.dp),
+            modifier = Modifier.align(Alignment.TopEnd).padding(top = 5.dp, end = 11.dp),
         )
     }
 }

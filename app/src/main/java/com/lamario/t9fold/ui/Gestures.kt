@@ -75,7 +75,7 @@ private suspend fun PointerInputScope.detectInterceptedDrag(
             val main = if (horizontal) total.x else total.y
             val cross = if (horizontal) total.y else total.x
             if (abs(main) > slop && abs(main) > abs(cross) * 1.2f) {
-                if (!canClaim(main)) break
+                if (GestureLock.held || !canClaim(main)) break
                 claimed = true
                 onDrag(main - sign(main) * slop)
                 change.consume()
@@ -84,6 +84,11 @@ private suspend fun PointerInputScope.detectInterceptedDrag(
             }
         }
     }
+}
+
+/** Set while a control that takes its own swipes (the Pre's trackball) is being touched. */
+internal object GestureLock {
+    var held = false
 }
 
 /**

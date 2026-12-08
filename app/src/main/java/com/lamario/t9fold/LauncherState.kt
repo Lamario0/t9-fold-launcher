@@ -166,6 +166,11 @@ class LauncherState(
         return Prefs.folderIdOf(favorite)?.let { prefs.folder(it)?.name } ?: repo.byKey[favorite]?.label
     }
 
+    /** The app icon on a favourite key (null when empty or holding a folder). */
+    fun favoriteIcon(key: Char) = prefs.favorites[key]?.let { repo.byKey[it] }?.let { repo.icons[it.key] }
+
+    fun favoriteIsFolder(key: Char): Boolean = prefs.favorites[key]?.let { Prefs.folderIdOf(it) } != null
+
     private fun openFavorite(key: Char) {
         val favorite = prefs.favorites[key]
         val folderId = favorite?.let { Prefs.folderIdOf(it) }
@@ -782,7 +787,7 @@ class LauncherState(
             'e' to '1', 'r' to '2', 't' to '3',
             'd' to '4', 'f' to '5', 'g' to '6',
             'x' to '7', 'c' to '8', 'v' to '9',
-            'w' to '*', 's' to '#',
+            'z' to '*', 'b' to '#',
         )
     }
 }

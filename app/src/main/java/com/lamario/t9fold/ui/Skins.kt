@@ -68,6 +68,10 @@ class PhoneSkin(
     val KeyDark: Color,
     val KeyText: Color,
     val KeySubText: Color,
+    /** QWERTY number keys (E R T, D F G, X C V, 0), lighter on the Treo-style keyboard. */
+    val NumKeyLight: Color = KeyLight,
+    val NumKeyDark: Color = KeyDark,
+    val NumKeyText: Color = KeyText,
     /** Navigation keys: rocker, pad, soft keys. */
     val NavLight: Color,
     val NavDark: Color,
@@ -236,11 +240,12 @@ private val PalmCentro = PhoneSkin(
     BodyLight = Color(0xFF34373C), BodyDark = Color(0xFF0C0D0F),
     Chrome = Color(0xFFCDD1D6), ChromeDark = Color(0xFF6C717A),
     KeyLight = Color(0xFF41444B), KeyDark = Color(0xFF16171A),
-    KeyText = Color(0xFFF2F3F5), KeySubText = Color(0xFFF2922C),
-    NavLight = Color(0xFF4A4E55), NavDark = Color(0xFF1C1E22),
-    Accent = Color(0xFFC3C8CF), AccentDark = Color(0xFF636871),
+    KeyText = Color(0xFFF2F3F5), KeySubText = Color(0xFFA9AFB8),
+    NumKeyLight = Color(0xFFF3F4F6), NumKeyDark = Color(0xFFB7BCC4), NumKeyText = Color(0xFF15171A),
+    NavLight = Color(0xFFEEF0F3), NavDark = Color(0xFFB4B9C1),
+    Accent = Color(0xFF2A2C31), AccentDark = Color(0xFF0B0C0E),
     CallGlyph = Color(0xFF4CC864), EndGlyph = Color(0xFFE8473C),
-    keyCornerPercent = 45,
+    keyCornerPercent = 40,
     keyGap = 5.dp,
     lcdWeight = 0.44f,
 )
@@ -259,8 +264,8 @@ private val PalmPre = PhoneSkin(
     NavLight = Color(0xFF2E2F33), NavDark = Color(0xFF121214),
     Accent = Color(0xFF3B3D42), AccentDark = Color(0xFF151619),
     CallGlyph = Color(0xFF4CC864), EndGlyph = Color(0xFFE8473C),
-    keyCornerPercent = 30,
-    keyGap = 4.dp,
+    keyCornerPercent = 40,
+    keyGap = 5.dp,
     lcdWeight = 0.5f,
 )
 

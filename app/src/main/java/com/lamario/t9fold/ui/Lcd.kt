@@ -83,7 +83,8 @@ fun LcdContent(state: LauncherState, mirrored: Boolean) {
                 else -> LcdList(state)
             }
         }
-        SoftLabels(state, mirrored)
+        // The Pre has no soft keys; its screen ends in the dock instead.
+        if (Retro.layout == BodyLayout.PRE) PreDock(state) else SoftLabels(state, mirrored)
     }
 }
 
@@ -244,7 +245,7 @@ private fun LcdRow(state: LauncherState, item: LcdItem, number: Int?, selected: 
 
 /** A chunky pixel folder: a tab on top of a box. */
 @Composable
-private fun FolderIcon(ink: Color, modifier: Modifier) {
+internal fun FolderIcon(ink: Color, modifier: Modifier) {
     Canvas(modifier) {
         val u = size.minDimension / 8f
         val top = u * 1.5f

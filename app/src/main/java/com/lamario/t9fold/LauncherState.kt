@@ -22,6 +22,7 @@ import com.lamario.t9fold.system.QuickAction
 import com.lamario.t9fold.system.QuickActions
 import com.lamario.t9fold.system.UpdateStatus
 import com.lamario.t9fold.system.Updater
+import com.lamario.t9fold.ui.BodyLayout
 import com.lamario.t9fold.ui.PhoneStyle
 
 enum class PhoneKey(val char: Char? = null) {
@@ -141,6 +142,13 @@ class LauncherState(
     private var shortcuts by mutableStateOf<List<ShortcutEntry>>(emptyList())
     var editingWidgetPage by mutableStateOf<Int?>(null)
     var widgetPickerPage by mutableStateOf<Int?>(null)
+
+    /** Whether the launcher is on the inner (unfolded) screen; set by the UI. */
+    var innerScreen by mutableStateOf(false)
+
+    /** The closed Sidekick's on-screen T9 keypad, toggled with ✕ from the idle screen. */
+    var keypadShown by mutableStateOf(false)
+        private set
 
     val screen: Screen get() = stack.last()
 
@@ -310,12 +318,16 @@ class LauncherState(
             PhoneKey.QUICK_SETTINGS -> quick.run(QuickAction.QUICK_SETTINGS)
             PhoneKey.VOLUME -> quick.run(QuickAction.VOLUME)
             PhoneKey.NOTIFICATIONS -> actions.expandNotifications()
-            PhoneKey.SOFT_RIGHT -> if (screen == Screen.Search) {
-                input = input.backspace()
-                selection = 0
-                if (input.isEmpty) resetToIdle()
-            } else {
-                back()
+            PhoneKey.SOFT_RIGHT -> when {
+                screen == Screen.Search -> {
+                    input = input.backspace()
+                    selection = 0
+                    if (input.isEmpty) resetToIdle()
+                }
+                // The closed Sidekick has no keypad of its own: ✕ on the idle screen brings one up.
+                screen == Screen.Idle && !innerScreen && prefs.phoneStyle.skin.layout == BodyLayout.SIDEKICK ->
+                    keypadShown = !keypadShown
+                else -> back()
             }
             else -> onDigit(key.char!!)
         }
@@ -515,6 +527,7 @@ class LauncherState(
     /** Home button pressed while the launcher is showing. */
     fun home() {
         resetToIdle()
+        keypadShown = false
         editingWidgetPage = null
         widgetPickerPage = null
         homeSignal++
@@ -536,6 +549,7 @@ class LauncherState(
         actions.launch(app)
         prefs.pushRecent(app.key)
         resetToIdle()
+        keypadShown = false
     }
 
     fun expandNotifications() = actions.expandNotifications()

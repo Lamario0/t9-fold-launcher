@@ -65,6 +65,7 @@ fun LauncherRoot(state: LauncherState, store: WidgetStore, widgets: WidgetHostCo
             val isMain = LocalConfiguration.current.smallestScreenWidthDp >= 600
             val landscape = maxWidth > maxHeight
             val sidekick = Retro.layout == BodyLayout.SIDEKICK
+            SideEffect { state.innerScreen = isMain }
             Box(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
                 when {
                     isMain && sidekick -> SidekickOpen(state)

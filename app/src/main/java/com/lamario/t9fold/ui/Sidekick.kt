@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -46,6 +47,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lamario.t9fold.LauncherState
 import com.lamario.t9fold.PhoneKey
+import com.lamario.t9fold.search.T9
 import kotlinx.coroutines.delay
 
 /*
@@ -53,6 +55,11 @@ import kotlinx.coroutines.delay
  * grip, d-pad on top in portrait and on the left in landscape. Open (inner screen, landscape):
  * the screen above, and the keyboard deck below with the same two grips at its ends.
  */
+
+/** The d-pad grip is exactly as wide as the d-pad, so the gaps either side of the screen match. */
+private val DPAD_SIZE = 84.dp
+private val GRIP_WIDTH = 96.dp
+private val GRIP_GAP = 14.dp
 
 private val SidekickBlue = Color(0xFF3E64CF)
 private val SidekickBlueDark = Color(0xFF1B3486)
@@ -63,17 +70,20 @@ private val KeypadRed = Color(0xFFE5402F)
 @Composable
 internal fun SidekickClosed(state: LauncherState, landscape: Boolean, modifier: Modifier = Modifier, topInset: Dp = 0.dp) {
     val skin = Retro
+    val keypad = state.keypadShown
     if (landscape) {
         Row(
             modifier
                 .fillMaxSize()
                 .background(skin.Body)
-                .padding(horizontal = 8.dp, vertical = 10.dp),
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            DpadGrip(state, vertical = true, Modifier.width(112.dp).fillMaxHeight())
-            ScreenPanel(state, Modifier.weight(1f).fillMaxHeight())
-            ButtonGrip(state, vertical = true, Modifier.width(96.dp).fillMaxHeight())
+            DpadGrip(state, vertical = true, Modifier.width(DPAD_SIZE).fillMaxHeight())
+            Spacer(Modifier.width(GRIP_GAP))
+            ScreenPanel(state, Modifier.weight(1f).fillMaxHeight(), keypad = keypad, keypadBeside = true)
+            Spacer(Modifier.width(GRIP_GAP))
+            ButtonGrip(state, vertical = true, Modifier.width(GRIP_WIDTH).fillMaxHeight())
         }
     } else {
         // Portrait is the closed phone turned clockwise: its left end (d-pad) on top, its right end
@@ -85,9 +95,11 @@ internal fun SidekickClosed(state: LauncherState, landscape: Boolean, modifier: 
                 .padding(start = 10.dp, end = 10.dp, top = 6.dp + topInset, bottom = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            DpadGrip(state, vertical = false, Modifier.fillMaxWidth().height(118.dp))
-            ScreenPanel(state, Modifier.fillMaxWidth().weight(1f))
-            ButtonGrip(state, vertical = false, Modifier.fillMaxWidth().height(100.dp))
+            DpadGrip(state, vertical = false, Modifier.fillMaxWidth().height(DPAD_SIZE))
+            Spacer(Modifier.height(GRIP_GAP))
+            ScreenPanel(state, Modifier.fillMaxWidth().weight(1f), keypad = keypad, keypadBeside = false)
+            Spacer(Modifier.height(GRIP_GAP))
+            ButtonGrip(state, vertical = false, Modifier.fillMaxWidth().height(GRIP_WIDTH))
         }
     }
 }
@@ -105,12 +117,14 @@ internal fun SidekickOpen(state: LauncherState, modifier: Modifier = Modifier) {
                 .fillMaxWidth()
                 .weight(1f)
                 .swipeDownToExpand(state::expandNotifications)
-                .padding(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 8.dp),
+                .padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            DpadGrip(state, vertical = true, Modifier.width(112.dp).fillMaxHeight())
+            DpadGrip(state, vertical = true, Modifier.width(DPAD_SIZE).fillMaxHeight())
+            Spacer(Modifier.width(GRIP_GAP))
             SidekickKeyboard(state, Modifier.weight(1f).fillMaxHeight())
-            ButtonGrip(state, vertical = true, Modifier.width(96.dp).fillMaxHeight())
+            Spacer(Modifier.width(GRIP_GAP))
+            ButtonGrip(state, vertical = true, Modifier.width(GRIP_WIDTH).fillMaxHeight())
         }
     }
 }
@@ -169,9 +183,12 @@ internal fun BoxScope.SidekickOpening(isMain: Boolean, landscape: Boolean, state
 
 // ---- Screen ------------------------------------------------------------------------------------
 
-/** The screen in its glossy black swivel frame, with the angled trim lines. */
+/**
+ * The screen in its glossy black swivel frame, with the angled trim lines. With [keypad], the
+ * screen also shows a T9 dial pad, below the contents or, when [keypadBeside], to their right.
+ */
 @Composable
-private fun ScreenPanel(state: LauncherState, modifier: Modifier) {
+private fun ScreenPanel(state: LauncherState, modifier: Modifier, keypad: Boolean = false, keypadBeside: Boolean = false) {
     val skin = Retro
     val frame = RoundedCornerShape(24.dp)
     val trim = skin.ChromeDark
@@ -189,7 +206,60 @@ private fun ScreenPanel(state: LauncherState, modifier: Modifier) {
             drawLine(trim, Offset(size.width * 0.12f, size.height - w), Offset(size.width * 0.88f, size.height - w), w, cap = StrokeCap.Round)
         }
         LcdPanel(Modifier.fillMaxSize().padding(vertical = 4.dp)) {
-            LcdContent(state, mirrored = false)
+            when {
+                !keypad -> LcdContent(state, mirrored = false)
+                keypadBeside -> Row(Modifier.fillMaxSize()) {
+                    Box(Modifier.weight(0.58f).fillMaxHeight()) { LcdContent(state, mirrored = false) }
+                    Spacer(Modifier.width(8.dp))
+                    ScreenKeypad(state, Modifier.weight(0.42f).fillMaxHeight())
+                }
+                else -> Column(Modifier.fillMaxSize()) {
+                    Box(Modifier.fillMaxWidth().weight(0.55f)) { LcdContent(state, mirrored = false) }
+                    Spacer(Modifier.height(6.dp))
+                    ScreenKeypad(state, Modifier.fillMaxWidth().weight(0.45f))
+                }
+            }
+        }
+    }
+}
+
+private val SCREEN_KEY_ROWS = listOf("123", "456", "789", "*0#")
+
+/** A T9 dial pad drawn on the screen, in the screen's own colours. */
+@Composable
+private fun ScreenKeypad(state: LauncherState, modifier: Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        for (row in SCREEN_KEY_ROWS) {
+            Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                for (c in row) ScreenKey(state, c, Modifier.weight(1f).fillMaxHeight())
+            }
+        }
+    }
+}
+
+@Composable
+private fun ScreenKey(state: LauncherState, c: Char, modifier: Modifier) {
+    val skin = Retro
+    val key = PhoneKey.of(c)
+    var pressed by remember { mutableStateOf(false) }
+    val holds = c == '1' || c == '*' || c == '#'
+    val sub = when {
+        c in T9.KEY_LETTERS -> T9.KEY_LETTERS.getValue(c).uppercase()
+        c == '0' -> "APPS"
+        else -> state.favoriteLabel(c)?.take(5)?.uppercase() ?: "FAV"
+    }
+    val ink = if (pressed) skin.HighlightInk else skin.Ink
+    Box(
+        modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(if (pressed) skin.Highlight else skin.Ink.copy(alpha = 0.07f))
+            .border(1.dp, skin.Ink.copy(alpha = 0.25f), RoundedCornerShape(8.dp))
+            .phoneKeyInput(state, key, if (holds) ({ state.onLongKey(key) }) else null) { pressed = it },
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            PixelText(c.toString(), size = 22.dp, color = ink)
+            PixelText(sub, size = 12.dp, color = ink)
         }
     }
 }
@@ -205,7 +275,7 @@ private fun DpadGrip(state: LauncherState, vertical: Boolean, modifier: Modifier
             verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            SidekickDpad(state, Modifier.size(84.dp))
+            SidekickDpad(state, Modifier.size(DPAD_SIZE))
             JumpButton(state, Modifier.size(40.dp))
         }
     } else {
@@ -216,7 +286,7 @@ private fun DpadGrip(state: LauncherState, vertical: Boolean, modifier: Modifier
             verticalAlignment = Alignment.CenterVertically,
         ) {
             JumpButton(state, Modifier.size(40.dp))
-            SidekickDpad(state, Modifier.size(84.dp))
+            SidekickDpad(state, Modifier.size(DPAD_SIZE))
         }
     }
 }

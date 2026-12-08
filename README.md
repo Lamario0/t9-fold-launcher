@@ -45,7 +45,8 @@ Folders are lists on the LCD, like the folders on the old phones.
 Both Palms use the Treo keyboard. Number keys are lighter, the keys are short and round, and the bottom row is ⇧, 0, space and Alt.
 - Letters search by the letters themselves: start of the name in multi-tap mode, start of any word in T9-words mode.
 - ⌫ clears or goes back (hold it for the idle screen) and ↵ opens.
-- The blank key left of Z is the left soft key (Menu or Options), and **0** opens all apps.
+- **0** opens all apps.
+- The blank key left of Z switches between QWERTY and **T9**. In T9 mode, the keys with a printed number or symbol work as a phone keypad (E R T = 1 2 3, D F G = 4 5 6, X C V = 7 8 9, Z = \*, 0, B = #), showing their T9 letters, and the other letters rest. The key shows the mode it switches to, and the choice is remembered.
 - Press **Alt**, then a letter, to type the number or symbol printed on it: E R T = 1 2 3, D F G = 4 5 6, X C V = 7 8 9, Z = \*, B = #. That's how you reach the 1, \* and # favourites, or T9 digits.
 
 ## Settings (Menu)

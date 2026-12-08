@@ -35,6 +35,8 @@ class Prefs(context: Context) {
     var unfoldAnimation by boolPref("unfold_animation", true)
     var mirrorInside by boolPref("mirror_inside", true)
     var retroIcons by boolPref("retro_icons", false)
+    /** Palm keyboards: the number keys work as a T9 keypad instead of typing letters. */
+    var palmT9 by boolPref("palm_t9", false)
     var hiddenApps by stringSetPref("hidden_apps")
     var recents by stringListPref("recents")
     /** Read-only GitHub token for checking this private repo's releases. */

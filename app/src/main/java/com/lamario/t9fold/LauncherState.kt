@@ -415,6 +415,12 @@ class LauncherState(
         altArmed = !altArmed
     }
 
+    /** The Palm keyboards' blank key: switch between typing letters and using the number keys as T9. */
+    fun toggleKeyboardMode() {
+        prefs.palmT9 = !prefs.palmT9
+        altArmed = false
+    }
+
     /** Held up/down: keep moving, but stop at the ends instead of wrapping around. */
     fun scrollRepeat(delta: Int) {
         val size = items().size

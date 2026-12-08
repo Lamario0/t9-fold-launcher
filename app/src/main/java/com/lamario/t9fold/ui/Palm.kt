@@ -30,6 +30,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -43,6 +44,7 @@ import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
 import androidx.compose.ui.unit.dp
 import com.lamario.t9fold.LauncherState
 import com.lamario.t9fold.PhoneKey
+import com.lamario.t9fold.search.T9
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -319,6 +321,9 @@ private sealed interface QAction {
     data object Alt : QAction
     data object Shift : QAction
     data object Gap : QAction
+
+    /** The blank key: switches the keyboard between QWERTY and T9. */
+    data object ModeSwitch : QAction
 }
 
 private class QKey(val label: String, val action: QAction, val weight: Float = 1f)
@@ -327,13 +332,14 @@ private fun letterKeys(letters: String) = letters.map { QKey(it.uppercase(), QAc
 
 /**
  * The Treo layout. Letters search by the letters themselves; ⌫ clears or goes back (hold for the
- * idle screen); ↵ opens; the blank key is the left soft key (Menu or Options); 0 is all apps; and
- * Alt then a letter types the number or symbol printed on it (1-9 for T9; 1, * and # for favourites).
+ * idle screen); ↵ opens; 0 is all apps; and Alt then a letter types the number or symbol printed
+ * on it (1-9 for T9; 1, * and # for favourites). The blank key switches to T9 mode, where the keys
+ * with a printed number or symbol are the phone keypad and the other letters rest.
  */
 private val TREO_ROWS = listOf(
     letterKeys("qwertyuiop"),
     letterKeys("asdfghjkl") + QKey("⌫", QAction.Key(PhoneKey.SOFT_RIGHT)),
-    listOf(QKey("", QAction.Key(PhoneKey.SOFT_LEFT))) + letterKeys("zxcvbnm") +
+    listOf(QKey("", QAction.ModeSwitch)) + letterKeys("zxcvbnm") +
         QKey(".", QAction.Symbol('.')) + QKey("↵", QAction.Key(PhoneKey.CALL)),
     listOf(
         QKey("", QAction.Gap, 1.25f),
@@ -380,10 +386,23 @@ private fun TreoKey(state: LauncherState, k: QKey, modifier: Modifier) {
     val action = k.action
     val printed = (action as? QAction.Letter)?.let { LauncherState.ALT_KEYS[it.c] }
     // Number keys (and 0, and the blank key) are the light ones on the Treo.
-    val light = printed?.isDigit() == true || action == QAction.Key(PhoneKey.K0) || action == QAction.Key(PhoneKey.SOFT_LEFT)
+    val light = printed?.isDigit() == true || action == QAction.Key(PhoneKey.K0) || action == QAction.ModeSwitch
     val faceLight = if (light) skin.NumKeyLight else skin.KeyLight
     val faceDark = if (light) skin.NumKeyDark else skin.KeyDark
     val ink = if (light) skin.NumKeyText else skin.KeyText
+    val t9 = state.prefs.palmT9
+
+    // T9 mode: the keys with a printed number or symbol are the phone keypad.
+    if (t9 && printed != null) {
+        val key = PhoneKey.of(printed)
+        RetroKey(
+            state, key, faceLight, faceDark, shape, modifier,
+            onLongClick = if (printed == '1' || printed == '*' || printed == '#') ({ state.onLongKey(key) }) else null,
+        ) { KeypadLabel(state, printed, ink) }
+        return
+    }
+    // The other letters (and Alt) rest in T9 mode.
+    val resting = t9 && (action is QAction.Letter || action == QAction.Alt)
 
     when (action) {
         // Keys that do launcher things behave exactly like the phone keys they stand for.
@@ -400,7 +419,7 @@ private fun TreoKey(state: LauncherState, k: QKey, modifier: Modifier) {
                 dark = if (armed) lerp(skin.KeySubText, Color.Black, 0.4f) else faceDark,
                 shape = shape,
                 pressed = pressed,
-                modifier = modifier.keyInput(
+                modifier = if (resting) modifier.alpha(0.35f) else modifier.keyInput(
                     onPress = {
                         state.feedback(PhoneKey.UP)
                         pending.snapshot = null
@@ -416,6 +435,7 @@ private fun TreoKey(state: LauncherState, k: QKey, modifier: Modifier) {
                                 is QAction.Letter -> state.onLetter(action.c)
                                 is QAction.Symbol -> state.onSymbol(action.c)
                                 QAction.Alt -> state.toggleAlt()
+                                QAction.ModeSwitch -> state.toggleKeyboardMode()
                                 QAction.Shift, QAction.Gap, is QAction.Key -> Unit
                             }
                         }
@@ -424,7 +444,9 @@ private fun TreoKey(state: LauncherState, k: QKey, modifier: Modifier) {
                     onCancel = { pending.snapshot?.let(state::restore) },
                 ) { pressed = it },
             ) {
-                TreoLabel(k.label, printed, if (armed) Color.White else ink)
+                // The blank key shows the mode it switches to.
+                val label = if (action == QAction.ModeSwitch) (if (t9) "abc" else "T9") else k.label
+                TreoLabel(label, printed, if (armed) Color.White else ink)
             }
         }
     }
@@ -449,6 +471,19 @@ private fun BoxScope.TreoLabel(label: String, printed: Char?, ink: Color) {
             modifier = Modifier.align(Alignment.TopStart).padding(top = 2.dp, start = 5.dp),
             bold = true,
         )
+    }
+}
+
+/** A keypad key in T9 mode: the red number big, with its letters (or favourite) underneath. */
+@Composable
+private fun BoxScope.KeypadLabel(state: LauncherState, c: Char, ink: Color) {
+    val sub = when (c) {
+        in T9.KEY_LETTERS -> T9.KEY_LETTERS.getValue(c).uppercase()
+        else -> state.favoriteLabel(c)?.take(5)?.uppercase() ?: "FAV"
+    }
+    Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+        KeyText(c.toString(), size = 15.dp, color = PrintedRed)
+        KeyText(sub, size = 7.dp, color = ink, bold = false)
     }
 }
 

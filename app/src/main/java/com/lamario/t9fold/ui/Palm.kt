@@ -433,25 +433,27 @@ private fun TreoKey(state: LauncherState, k: QKey, modifier: Modifier) {
 /** The letter, with the alt number or symbol printed small in the top-left corner. */
 @Composable
 private fun BoxScope.TreoLabel(label: String, printed: Char?, ink: Color) {
-    val skin = Retro
+    // Every letter sits in the centre, so the rows line up; the alt character goes in the corner.
     KeyText(
         label,
         size = if (label.length > 1) 11.dp else 15.dp,
         color = ink,
-        modifier = Modifier.align(if (printed != null) Alignment.BottomCenter else Alignment.Center)
-            .padding(bottom = if (printed != null) 2.dp else 0.dp),
+        modifier = Modifier.align(Alignment.Center),
         bold = true,
     )
     if (printed != null) {
         KeyText(
             printed.toString(),
             size = 9.dp,
-            color = if (printed.isDigit()) ink.copy(alpha = 0.75f) else skin.KeySubText,
+            color = PrintedRed,
             modifier = Modifier.align(Alignment.TopStart).padding(top = 2.dp, start = 5.dp),
-            bold = false,
+            bold = true,
         )
     }
 }
+
+/** The alt numbers, * and # printed in the corner of their keys. */
+private val PrintedRed = Color(0xFFE0332B)
 
 // ---- Glyphs ------------------------------------------------------------------------------------
 

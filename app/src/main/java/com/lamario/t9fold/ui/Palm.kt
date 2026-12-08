@@ -328,7 +328,7 @@ private fun letterKeys(letters: String) = letters.map { QKey(it.uppercase(), QAc
 /**
  * The Treo layout. Letters search by the letters themselves; ⌫ clears or goes back (hold for the
  * idle screen); ↵ opens; the blank key is the left soft key (Menu or Options); 0 is all apps; and
- * Alt then a letter types the number or symbol printed on it (1-9 for T9, 1/*/# for favourites).
+ * Alt then a letter types the number or symbol printed on it (1-9 for T9; 1, * and # for favourites).
  */
 private val TREO_ROWS = listOf(
     letterKeys("qwertyuiop"),
